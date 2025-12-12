@@ -1,6 +1,6 @@
 package main.java.com.library;
 
-public class Book {
+public class Book implements Comparable<Book> {
     private int id;
     private String title;
     private String author;
@@ -8,22 +8,19 @@ public class Book {
     private boolean available;
 
     public Book(int id, String title, String author, int year) {
+        this(id, title, author, year, true);
+    }
+
+    public Book(int id, String title, String author, int year, boolean available) {
         this.id = id;
         this.title = title == null ? "" : title;
         this.author = author == null ? "" : author;
         this.year = year;
-        this.available = true;
-    }
-
-    // copy constructor
-    public Book(Book other) {
-        this(other.id, other.title, other.author, other.year);
-        this.available = other.available;
-    }
-
-    public Book(int id, String title, String author, int year, boolean available) {
-        this(id, title, author, year);
         this.available = available;
+    }
+
+    public Book(Book other) {
+        this(other.id, other.title, other.author, other.year, other.available);
     }
 
     public int getId() { return id; }
@@ -40,5 +37,10 @@ public class Book {
     @Override
     public String toString() {
         return id + " - " + title + " (" + author + ", " + year + ") " + (available ? "Uygun" : "Ödünçte");
+    }
+
+    @Override
+    public int compareTo(Book other) {
+        return this.title.compareToIgnoreCase(other.title);
     }
 }

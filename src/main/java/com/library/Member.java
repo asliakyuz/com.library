@@ -15,7 +15,6 @@ public class Member {
         this.phone = phone == null ? "" : phone;
     }
 
-    // copy constructor
     public Member(Member other) {
         this(other.id, other.name, other.phone);
     }

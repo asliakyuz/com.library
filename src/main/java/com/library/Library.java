@@ -4,219 +4,217 @@ import java.util.*;
 
 public class Library {
 
-    static class Action {
-        String type;
-        Object oldValue;
-        Object newValue;
-        Action(String type, Object oldValue, Object newValue) {
-            this.type = type; this.oldValue = oldValue; this.newValue = newValue;
-        }
-    }
-
-    private final List<Book> books = new ArrayList<>();
-    private final List<Member> members = new ArrayList<>();
-    private final List<Loan> loans = new ArrayList<>();
-
-    private final Stack<Action> undoStack = new Stack<>();
-    private final Stack<Action> redoStack = new Stack<>();
-    private boolean recording = true;
-
     private int nextBookId = 1;
     private int nextMemberId = 1;
 
-    public Library() {
-        // Başlangıç kitapları (30)
-        String[][] sampleBooks = {
-            {"The Hobbit","J.R.R. Tolkien","1937"}, {"Clean Code","Robert C. Martin","2008"},
-            {"1984","George Orwell","1949"}, {"Brave New World","Aldous Huxley","1932"},
-            {"Harry Potter 1","J.K. Rowling","1997"}, {"Harry Potter 2","J.K. Rowling","1998"},
-            {"Lord of the Rings 1","J.R.R. Tolkien","1954"}, {"Lord of the Rings 2","J.R.R. Tolkien","1954"},
-            {"The Da Vinci Code","Dan Brown","2003"}, {"Angels & Demons","Dan Brown","2000"},
-            {"The Catcher in the Rye","J.D. Salinger","1951"}, {"To Kill a Mockingbird","Harper Lee","1960"},
-            {"Pride and Prejudice","Jane Austen","1813"}, {"Wuthering Heights","Emily Bronte","1847"},
-            {"The Great Gatsby","F. Scott Fitzgerald","1925"}, {"Moby Dick","Herman Melville","1851"},
-            {"War and Peace","Leo Tolstoy","1869"}, {"Anna Karenina","Leo Tolstoy","1877"},
-            {"The Alchemist","Paulo Coelho","1988"}, {"The Little Prince","Antoine de Saint-Exupery","1943"},
-            {"The Kite Runner","Khaled Hosseini","2003"}, {"Life of Pi","Yann Martel","2001"},
-            {"The Hunger Games","Suzanne Collins","2008"}, {"Catching Fire","Suzanne Collins","2009"},
-            {"Mockingjay","Suzanne Collins","2010"}, {"Dune","Frank Herbert","1965"},
-            {"Foundation","Isaac Asimov","1951"}, {"Neuromancer","William Gibson","1984"},
-            {"Snow Crash","Neal Stephenson","1992"}, {"American Gods","Neil Gaiman","2001"},{"The Song o Achilles","Madeline Miller","2011"}
-        };
-        for(String[] b: sampleBooks) addBook(b[0], b[1], Integer.parseInt(b[2]));
+    private final AVLTree<Book> booksByTitle = new AVLTree<>();
+    private final Map<Integer, Book> booksById = new HashMap<>();
+    private final Map<Integer, Member> membersById = new HashMap<>();
+    private final Map<Integer, Loan> loans = new HashMap<>();
 
-        // Başlangıç üyeleri (10)
-        String[] sampleMembers = {"Ahmet Yılmaz","Mehmet Kaya","Ayşe Demir","Fatma Çelik",
-                "Ali Can","Zeynep Yıldız","Emre Arslan","Elif Korkmaz","Mert Şahin","Deniz Koç"};
-        for(String name: sampleMembers) addMember(name, "");
-    }
-
-    // ---------------- Book Operations ----------------
     public Book addBook(String title, String author, int year) {
-        Book b = new Book(nextBookId++, title, author, year);
-        books.add(b);
-        if (recording) { undoStack.push(new Action("addBook", null, copyBook(b))); redoStack.clear(); }
+        Book b = new Book(nextBookId++, title, author, year, true);
+        booksByTitle.insert(b);
+        booksById.put(b.getId(), b);
         return b;
     }
 
     public boolean removeBookById(int id) {
-        Book old = getBookById(id);
-        if (old == null) return false;
-        Book oldCopy = copyBook(old);
-        boolean removed = books.removeIf(b -> b.getId() == id);
-        loans.removeIf(l -> l.getBookId() == id);
-        if (removed && recording) { undoStack.push(new Action("deleteBook", oldCopy, null)); redoStack.clear(); }
-        return removed;
-    }
-
-    public Book getBookById(int id) { return books.stream().filter(b -> b.getId()==id).findFirst().orElse(null); }
-
-    public boolean updateBook(int id, String title, String author, int year) {
-        Book b = getBookById(id);
-        if(b==null) return false;
-        Book oldCopy = copyBook(b);
-        b.setTitle(title); b.setAuthor(author); b.setYear(year);
-        if(recording) { undoStack.push(new Action("updateBook", oldCopy, copyBook(b))); redoStack.clear(); }
+        Book b = booksById.get(id);
+        if (b == null) return false;
+        booksByTitle.delete(b);
+        booksById.remove(id);
+        loans.remove(id);
         return true;
     }
 
-    public List<Book> searchByTitle(String q) {
-        if(q==null||q.isBlank()) return new ArrayList<>(books);
-        String s = q.toLowerCase();
-        List<Book> r = new ArrayList<>();
-        for(Book b: books) if(b.getTitle().toLowerCase().contains(s)) r.add(b);
-        return r;
+    public Book getBookById(int id) {
+        return booksById.get(id);
     }
 
-    public List<Book> searchByAuthor(String q) {
-        if(q==null||q.isBlank()) return new ArrayList<>(books);
-        String s = q.toLowerCase();
-        List<Book> r = new ArrayList<>();
-        for(Book b: books) if(b.getAuthor().toLowerCase().contains(s)) r.add(b);
-        return r;
+    public void updateBook(int id, String title, String author, int year) {
+        Book b = booksById.get(id);
+        if (b != null) {
+            booksByTitle.delete(b);
+            b.setTitle(title);
+            b.setAuthor(author);
+            b.setYear(year);
+            booksByTitle.insert(b);
+        }
     }
 
-    public List<Book> searchByYear(int year) {
-        List<Book> r = new ArrayList<>();
-        for(Book b: books) if(b.getYear()==year) r.add(b);
-        return r;
-    }
-
-    public List<Book> getAllBooks() { return new ArrayList<>(books); }
-    public List<Book> getAllBooksSortedByTitle() {
-        List<Book> copy = new ArrayList<>(books);
-        copy.sort(Comparator.comparing(Book::getTitle,String.CASE_INSENSITIVE_ORDER));
-        return copy;
-    }
-    public List<Book> getAllBooksSortedByAuthor() {
-        List<Book> copy = new ArrayList<>(books);
-        copy.sort(Comparator.comparing(Book::getAuthor,String.CASE_INSENSITIVE_ORDER));
-        return copy;
-    }
-    public List<Book> getAllBooksSortedByYear() {
-        List<Book> copy = new ArrayList<>(books);
-        copy.sort(Comparator.comparingInt(Book::getYear));
-        return copy;
-    }
-
-    // ---------------- Member Operations ----------------
-    public Member addMember(String name, String phone) {
-        Member m = new Member(nextMemberId++, name, phone);
-        members.add(m);
-        if(recording) { undoStack.push(new Action("addMember", null, copyMember(m))); redoStack.clear(); }
+    public Member addMember(String name, String email) {
+        Member m = new Member(nextMemberId++, name, email);
+        membersById.put(m.getId(), m);
         return m;
     }
 
-    public boolean removeMemberById(int id) {
-        Member old = getMemberById(id);
-        if(old==null) return false;
-        boolean removed = members.removeIf(m->m.getId()==id);
-        if(removed && recording) { undoStack.push(new Action("deleteMember", copyMember(old), null)); redoStack.clear(); }
-        return removed;
+    public Member getMemberById(int id) {
+        return membersById.get(id);
     }
 
-    public Member getMemberById(int id) { return members.stream().filter(m->m.getId()==id).findFirst().orElse(null); }
-    public List<Member> getMembers() { return new ArrayList<>(members); }
-    public List<Member> getMembersSortedByName() {
-        List<Member> copy = new ArrayList<>(members);
-        copy.sort(Comparator.comparing(Member::getName,String.CASE_INSENSITIVE_ORDER));
-        return copy;
+    public List<Member> getAllMembers() {
+        return new ArrayList<>(membersById.values());
     }
 
-    // ---------------- Loan Operations ----------------
-    public String loanBook(int bookId,int memberId) {
+    public List<Book> getAllBooks() {
+        return new ArrayList<>(booksById.values());
+    }
+
+    public List<Book> searchByTitle(String title) {
+        return booksByTitle.searchByPredicate(b -> b.getTitle().toLowerCase().contains(title.toLowerCase()));
+    }
+
+    public List<Book> searchByAuthor(String author) {
+        List<Book> result = new ArrayList<>();
+        for (Book b : booksById.values()) {
+            if (b.getAuthor().toLowerCase().contains(author.toLowerCase())) result.add(b);
+        }
+        return result;
+    }
+
+    public List<Book> searchByYear(int year) {
+        List<Book> result = new ArrayList<>();
+        for (Book b : booksById.values()) {
+            if (b.getYear() == year) result.add(b);
+        }
+        return result;
+    }
+
+    public String loanBook(int bookId, int memberId) {
         Book b = getBookById(bookId);
-        if(b==null) return "Kitap bulunamadı.";
         Member m = getMemberById(memberId);
-        if(m==null) return "Üye bulunamadı.";
-        if(!b.isAvailable()) return "Kitap zaten ödünçte.";
-
+        if (b == null) return "Kitap bulunamadı.";
+        if (m == null) return "Üye bulunamadı.";
+        if (!b.isAvailable()) return "Kitap zaten ödünçte.";
         b.setAvailable(false);
-        Loan loan = new Loan(bookId, memberId);
-        loans.add(loan);
-
-        if(recording) { undoStack.push(new Action("borrow", null, loan)); redoStack.clear(); }
-
+        loans.put(bookId, new Loan(bookId, memberId));
         return "Kitap ödünç verildi.";
     }
 
     public String returnBook(int bookId) {
         Book b = getBookById(bookId);
-        if(b==null) return "Kitap bulunamadı.";
-        if(b.isAvailable()) return "Kitap zaten iade edilmiş.";
-
-        Loan found = loans.stream().filter(l->l.getBookId()==bookId).findFirst().orElse(null);
-        loans.removeIf(l->l.getBookId()==bookId);
+        if (b == null) return "Kitap bulunamadı.";
+        if (b.isAvailable()) return "Kitap zaten iade edilmiş.";
         b.setAvailable(true);
-
-        if(recording) { undoStack.push(new Action("return", found, null)); redoStack.clear(); }
-
+        loans.remove(bookId);
         return "Kitap iade alındı.";
     }
 
-    public List<Loan> getLoans() { return new ArrayList<>(loans); }
-
-    // ---------------- Undo/Redo ----------------
-    public boolean canUndo() { return !undoStack.isEmpty(); }
-    public boolean canRedo() { return !redoStack.isEmpty(); }
-
-    public void undo() {
-        if(!canUndo()) return;
-        Action a = undoStack.pop();
-        recording=false;
-        try {
-            switch(a.type){
-                case "addBook": Book added=(Book)a.newValue; if(added!=null) removeBookById(added.getId()); break;
-                case "deleteBook": Book oldB=(Book)a.oldValue; if(oldB!=null) addBook(oldB.getTitle(),oldB.getAuthor(),oldB.getYear()); break;
-                case "updateBook": Book oldU=(Book)a.oldValue; if(oldU!=null) updateBook(oldU.getId(),oldU.getTitle(),oldU.getAuthor(),oldU.getYear()); break;
-                case "addMember": Member addedM=(Member)a.newValue; if(addedM!=null) removeMemberById(addedM.getId()); break;
-                case "deleteMember": Member oldM=(Member)a.oldValue; if(oldM!=null) addMember(oldM.getName(),oldM.getPhone()); break;
-                case "borrow": Loan loan=(Loan)a.newValue; if(loan!=null){ Book bl=getBookById(loan.getBookId()); if(bl!=null) bl.setAvailable(true); loans.remove(loan); } break;
-                case "return": Loan lR=(Loan)a.oldValue; if(lR!=null){ Book bR=getBookById(lR.getBookId()); if(bR!=null) bR.setAvailable(false); loans.add(lR); } break;
-            }
-        } finally { recording=true; }
-        redoStack.push(a);
+    public Loan getLoanByBookId(int bookId) {
+        return loans.get(bookId);
     }
 
-    public void redo() {
-        if(!canRedo()) return;
-        Action a = redoStack.pop();
-        recording=false;
-        try {
-            switch(a.type){
-                case "addBook": Book b=(Book)a.newValue; if(b!=null) addBook(b.getTitle(),b.getAuthor(),b.getYear()); break;
-                case "deleteBook": Book oldB=(Book)a.oldValue; if(oldB!=null) removeBookById(oldB.getId()); break;
-                case "updateBook": Book newB=(Book)a.newValue; if(newB!=null) updateBook(newB.getId(),newB.getTitle(),newB.getAuthor(),newB.getYear()); break;
-                case "addMember": Member m=(Member)a.newValue; if(m!=null) addMember(m.getName(),m.getPhone()); break;
-                case "deleteMember": Member oldM=(Member)a.oldValue; if(oldM!=null) removeMemberById(oldM.getId()); break;
-                case "borrow": Loan loan=(Loan)a.newValue; if(loan!=null){ Book bl=getBookById(loan.getBookId()); if(bl!=null) bl.setAvailable(false); loans.add(loan); } break;
-                case "return": Loan lR=(Loan)a.oldValue; if(lR!=null){ Book bR=getBookById(lR.getBookId()); if(bR!=null) bR.setAvailable(true); loans.remove(lR); } break;
-            }
-        } finally { recording=true; }
-        undoStack.push(a);
+    public List<Loan> getLoans() {
+        return new ArrayList<>(loans.values());
     }
 
-    // ---------------- Helpers ----------------
-    private Book copyBook(Book b) { return b==null?null:new Book(b); }
-    private Member copyMember(Member m) { return m==null?null:new Member(m); }
+    public List<Integer> findShortestPath(int startBookId, int targetBookId) {
+        return new ArrayList<>(); // Örnek boş implementasyon
+    }
+
+    // ---------- AVLTree for Books ----------
+    public static class AVLTree<T extends Comparable<T>> {
+        private class Node {
+            T key;
+            Node left, right;
+            int height;
+            Node(T key) { this.key = key; height = 1; }
+        }
+        private Node root;
+
+        public void insert(T key) { root = insert(root, key); }
+        private Node insert(Node node, T key) {
+            if (node == null) return new Node(key);
+            if (key.compareTo(node.key) < 0) node.left = insert(node.left, key);
+            else node.right = insert(node.right, key);
+            node.height = 1 + Math.max(height(node.left), height(node.right));
+            return balance(node);
+        }
+
+        public void delete(T key) { root = delete(root, key); }
+        private Node delete(Node node, T key) {
+            if (node == null) return null;
+            if (key.compareTo(node.key) < 0) node.left = delete(node.left, key);
+            else if (key.compareTo(node.key) > 0) node.right = delete(node.right, key);
+            else {
+                if (node.left == null) return node.right;
+                if (node.right == null) return node.left;
+                Node min = minValueNode(node.right);
+                node.key = min.key;
+                node.right = delete(node.right, min.key);
+            }
+            node.height = 1 + Math.max(height(node.left), height(node.right));
+            return balance(node);
+        }
+
+        private Node minValueNode(Node node) {
+            Node current = node;
+            while (current.left != null) current = current.left;
+            return current;
+        }
+
+        private int height(Node n) { return n == null ? 0 : n.height; }
+
+        private int getBalance(Node n) { return n == null ? 0 : height(n.left) - height(n.right); }
+
+        private Node balance(Node n) {
+            int balance = getBalance(n);
+            if (balance > 1) {
+                if (getBalance(n.left) < 0) n.left = rotateLeft(n.left);
+                return rotateRight(n);
+            }
+            if (balance < -1) {
+                if (getBalance(n.right) > 0) n.right = rotateRight(n.right);
+                return rotateLeft(n);
+            }
+            return n;
+        }
+
+        private Node rotateRight(Node y) {
+            Node x = y.left;
+            Node T2 = x.right;
+            x.right = y; y.left = T2;
+            y.height = 1 + Math.max(height(y.left), height(y.right));
+            x.height = 1 + Math.max(height(x.left), height(x.right));
+            return x;
+        }
+
+        private Node rotateLeft(Node x) {
+            Node y = x.right;
+            Node T2 = y.left;
+            y.left = x; x.right = T2;
+            x.height = 1 + Math.max(height(x.left), height(x.right));
+            y.height = 1 + Math.max(height(y.left), height(y.right));
+            return y;
+        }
+
+        public List<T> inOrder() {
+            List<T> list = new ArrayList<>();
+            inOrder(root, list);
+            return list;
+        }
+
+        private void inOrder(Node node, List<T> list) {
+            if (node != null) {
+                inOrder(node.left, list);
+                list.add(node.key);
+                inOrder(node.right, list);
+            }
+        }
+
+        public List<T> searchByPredicate(java.util.function.Predicate<T> pred) {
+            List<T> list = new ArrayList<>();
+            searchByPredicate(root, list, pred);
+            return list;
+        }
+
+        private void searchByPredicate(Node node, List<T> list, java.util.function.Predicate<T> pred) {
+            if (node != null) {
+                searchByPredicate(node.left, list, pred);
+                if (pred.test(node.key)) list.add(node.key);
+                searchByPredicate(node.right, list, pred);
+            }
+        }
+    }
 }
