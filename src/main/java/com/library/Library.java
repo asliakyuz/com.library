@@ -1,4 +1,4 @@
-package main.java.com.library;
+package com.library;
 
 import java.util.*;
 
@@ -24,7 +24,7 @@ public class Library {
         if (b == null) return false;
         booksByTitle.delete(b);
         booksById.remove(id);
-        loans.remove(id);
+        loans.remove(id); 
         return true;
     }
 
@@ -109,11 +109,60 @@ public class Library {
         return new ArrayList<>(loans.values());
     }
 
+    /**
+     * BFS (Genişlik Öncelikli Arama) kullanarak iki kitap arasındaki en kısa yolu bulur.
+     * Komşuluk kuralı: Aynı yazara veya aynı yıla sahip iki kitap arasında bağlantı vardır.
+     * @param startBookId Başlangıç Kitap ID'si
+     * @param targetBookId Hedef Kitap ID'si
+     * @return En kısa yol üzerindeki Kitap ID'lerinin listesi (BFS)
+     */
     public List<Integer> findShortestPath(int startBookId, int targetBookId) {
-        return new ArrayList<>(); // Örnek boş implementasyon
+        if (!booksById.containsKey(startBookId) || !booksById.containsKey(targetBookId)) return new ArrayList<>();
+        if (startBookId == targetBookId) return List.of(startBookId);
+        
+        // BFS için Kuyruk ve Ebeveyn Haritası
+        Queue<Integer> queue = new LinkedList<>(); // Queue
+        Map<Integer, Integer> parentMap = new HashMap<>(); // Yolu izlemek için
+
+        queue.add(startBookId);
+        parentMap.put(startBookId, -1); 
+
+        while (!queue.isEmpty()) {
+            int currentId = queue.poll();
+            if (currentId == targetBookId) break;
+
+            Book currentBook = booksById.get(currentId);
+            if (currentBook == null) continue;
+
+            // Komşuları bul (O(n^2) Zaman Karmaşıklığı)
+            for (Book neighborBook : booksById.values()) {
+                int neighborId = neighborBook.getId();
+                if (neighborId != currentId && !parentMap.containsKey(neighborId)) {
+                    boolean isNeighbor = 
+                        neighborBook.getAuthor().equalsIgnoreCase(currentBook.getAuthor()) || 
+                        neighborBook.getYear() == currentBook.getYear();
+
+                    if (isNeighbor) {
+                        parentMap.put(neighborId, currentId);
+                        queue.add(neighborId);
+                    }
+                }
+            }
+        }
+        
+        // Yolu geri oluştur
+        List<Integer> path = new LinkedList<>();
+        Integer at = targetBookId;
+        while (at != -1 && at != null) {
+            path.add(0, at);
+            at = parentMap.get(at);
+        }
+
+        // Eğer yol bulunamadıysa veya sadece başlangıç varsa
+        return path.size() > 1 || (path.size() == 1 && path.get(0) == targetBookId) ? path : new ArrayList<>();
     }
 
-    // ---------- AVLTree for Books ----------
+    // ---------- AVLTree for Books (İç içe sınıf) ----------
     public static class AVLTree<T extends Comparable<T>> {
         private class Node {
             T key;
@@ -126,8 +175,11 @@ public class Library {
         public void insert(T key) { root = insert(root, key); }
         private Node insert(Node node, T key) {
             if (node == null) return new Node(key);
-            if (key.compareTo(node.key) < 0) node.left = insert(node.left, key);
-            else node.right = insert(node.right, key);
+            int cmp = key.compareTo(node.key);
+            if (cmp < 0) node.left = insert(node.left, key);
+            else if (cmp > 0) node.right = insert(node.right, key);
+            else return node; 
+            
             node.height = 1 + Math.max(height(node.left), height(node.right));
             return balance(node);
         }
@@ -135,8 +187,9 @@ public class Library {
         public void delete(T key) { root = delete(root, key); }
         private Node delete(Node node, T key) {
             if (node == null) return null;
-            if (key.compareTo(node.key) < 0) node.left = delete(node.left, key);
-            else if (key.compareTo(node.key) > 0) node.right = delete(node.right, key);
+            int cmp = key.compareTo(node.key);
+            if (cmp < 0) node.left = delete(node.left, key);
+            else if (cmp > 0) node.right = delete(node.right, key);
             else {
                 if (node.left == null) return node.right;
                 if (node.right == null) return node.left;
@@ -144,6 +197,9 @@ public class Library {
                 node.key = min.key;
                 node.right = delete(node.right, min.key);
             }
+            
+            if (node == null) return null;
+
             node.height = 1 + Math.max(height(node.left), height(node.right));
             return balance(node);
         }
@@ -155,7 +211,6 @@ public class Library {
         }
 
         private int height(Node n) { return n == null ? 0 : n.height; }
-
         private int getBalance(Node n) { return n == null ? 0 : height(n.left) - height(n.right); }
 
         private Node balance(Node n) {
@@ -202,7 +257,7 @@ public class Library {
                 inOrder(node.right, list);
             }
         }
-
+        
         public List<T> searchByPredicate(java.util.function.Predicate<T> pred) {
             List<T> list = new ArrayList<>();
             searchByPredicate(root, list, pred);

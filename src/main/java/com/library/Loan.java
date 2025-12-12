@@ -1,4 +1,4 @@
-package main.java.com.library;
+package com.library;
 
 public class Loan {
     private final int bookId;

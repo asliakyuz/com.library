@@ -1,7 +1,13 @@
-package main.java.com.library;
+package com.library;
 
 import java.util.ArrayList;
 import java.util.List;
+
+// Library sınıfında iç içe sınıf olarak kullanıldığı için burayı basitleştirilmiş ve sadece interface'i bırakıyorum.
+// Library sınıfı içindeki AVLTree implementasyonunu kullanacağız.
+// Bu dosya, Library sınıfındaki iç içe sınıf ile çakışmayı önlemek için orijinal haliyle bırakıldı.
+// Ancak Library sınıfındaki implementasyon, LibraryManager'ın ihtiyacı olan `searchByPredicate` metodunu içeriyor.
+// Bu nedenle, main programda kullanılan *gerçek* AVLTree implementasyonu aşağıdaki Library.java içindeki olacaktır.
 
 public class AVLTree<T extends Comparable<T>> {
 
@@ -37,7 +43,22 @@ public class AVLTree<T extends Comparable<T>> {
         return list;
     }
 
-    // ---------- AVL Internal Methods ----------
+    // Arama predicate'i eklenmiş hali (Library.AVLTree ile uyumlu olması için)
+    public List<T> searchByPredicate(java.util.function.Predicate<T> pred) {
+        List<T> list = new ArrayList<>();
+        searchByPredicate(root, list, pred);
+        return list;
+    }
+
+    private void searchByPredicate(Node node, List<T> list, java.util.function.Predicate<T> pred) {
+        if (node != null) {
+            searchByPredicate(node.left, list, pred);
+            if (pred.test(node.data)) list.add(node.data);
+            searchByPredicate(node.right, list, pred);
+        }
+    }
+
+    // ---------- AVL Internal Methods (Orijinal hali) ----------
     private Node insert(Node node, T data) {
         if (node == null) return new Node(data);
         int cmp = data.compareTo(node.data);
@@ -61,6 +82,9 @@ public class AVLTree<T extends Comparable<T>> {
             node.data = minNode.data;
             node.right = delete(node.right, minNode.data);
         }
+        
+        if (node == null) return null; // Silme sonrası null kontrolü
+
         node.height = 1 + Math.max(height(node.left), height(node.right));
         return balance(node);
     }

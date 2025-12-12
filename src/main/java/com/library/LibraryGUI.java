@@ -1,9 +1,12 @@
-package main.java.com.library;
+package com.library;
+
+import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.util.List;
 
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
-import java.awt.*;
-import java.util.List;
 
 public class LibraryGUI extends JFrame {
 
@@ -14,7 +17,7 @@ public class LibraryGUI extends JFrame {
     private final JTextField searchField;
 
     public LibraryGUI() {
-        setTitle("Kütüphane Yönetimi");
+        setTitle("Kütüphane Yönetimi (AVL, Merge/Quick Sort, BFS, Stack/Queue)");
         setSize(1200, 600);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout());
@@ -22,7 +25,7 @@ public class LibraryGUI extends JFrame {
         // --- Üst panel: Arama ---
         JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
         searchField = new JTextField(30);
-        JButton btnTitle = new JButton("Başlığa Göre Ara");
+        JButton btnTitle = new JButton("Başlığa Göre Ara (AVL)");
         JButton btnAuthor = new JButton("Yazara Göre Ara");
         JButton btnYear = new JButton("Yıla Göre Ara");
         JButton btnShowAll = new JButton("Tümünü Göster");
@@ -52,13 +55,15 @@ public class LibraryGUI extends JFrame {
         JButton btnReturn = new JButton("Kitap İade Al");
         JButton btnAddMember = new JButton("Üye Ekle");
         JButton btnListMembers = new JButton("Üyeleri Göster");
-        JButton btnUndo = new JButton("Geri Al");
-        JButton btnRedo = new JButton("Yinele");
-        JButton btnSortTitle = new JButton("Başlığa Göre Sırala");
-        JButton btnSortAuthor = new JButton("Yazara Göre Sırala");
-        JButton btnSortYear = new JButton("Yıla Göre Sırala");
+        JButton btnUndo = new JButton("Geri Al (Stack)");
+        JButton btnRedo = new JButton("Yinele (Stack)");
+        JButton btnSortTitle = new JButton("Başlığa Göre Sırala (MergeSort)");
+        JButton btnSortAuthor = new JButton("Yazara Göre Sırala (MergeSort)");
+        JButton btnSortYear = new JButton("Yıla Göre Sırala (QuickSort)");
         JButton btnShowLoans = new JButton("Ödünçteki Kitaplar");
-        JButton btnFindPath = new JButton("En Hızlı Kitap Bul");
+        JButton btnFindPath = new JButton("En Kısa Kitap Yolu (BFS)");
+        JButton btnBinarySearch = new JButton("Başlığa Göre İkili Ara (Binary Search)");
+        JButton btnShowAnalysis = new JButton("Uzay/Zaman Analizi Göster");
 
         left.add(btnAdd); left.add(btnUpdate); left.add(btnDelete);
         left.add(btnLoan); left.add(btnReturn); left.add(btnAddMember);
@@ -66,6 +71,8 @@ public class LibraryGUI extends JFrame {
         left.add(btnUndo); left.add(btnRedo); left.add(new JSeparator());
         left.add(btnSortTitle); left.add(btnSortAuthor); left.add(btnSortYear);
         left.add(btnShowLoans); left.add(btnFindPath);
+        left.add(btnBinarySearch);
+        left.add(btnShowAnalysis);
 
         add(left, BorderLayout.WEST);
 
@@ -76,6 +83,7 @@ public class LibraryGUI extends JFrame {
 
         // --- Başlangıçta tabloyu doldur ---
         refreshTable(manager.getAllBooksSortedByTitle());
+        infoArea.setText("Kütüphane Sistemi Başlatıldı. Toplam " + manager.getAllBooksSortedByTitle().size() + " kitap yüklendi.");
 
         // --- Listenerlar ---
         btnShowAll.addActionListener(e -> {
@@ -86,7 +94,7 @@ public class LibraryGUI extends JFrame {
         btnTitle.addActionListener(e -> {
             List<Book> res = manager.searchByTitle(searchField.getText());
             refreshTable(res);
-            infoArea.setText("Başlığa göre arandı: " + searchField.getText());
+            infoArea.setText("Başlığa göre arandı (AVL Traversal): " + searchField.getText());
         });
 
         btnAuthor.addActionListener(e -> {
@@ -118,24 +126,32 @@ public class LibraryGUI extends JFrame {
         btnUpdate.addActionListener(e -> {
             int sel = table.getSelectedRow();
             if (sel == -1) { JOptionPane.showMessageDialog(this, "Güncellemek için satır seçin."); return; }
-            int id = (int) tableModel.getValueAt(sel, 0);
-            Book existing = manager.getBookById(id);
-            Book updated = updateBookDialog(existing);
-            if (updated != null) {
-                manager.updateBook(id, updated.getTitle(), updated.getAuthor(), updated.getYear());
-                refreshTable(manager.getAllBooksSortedByTitle());
-                infoArea.setText("Güncellendi: ID " + id);
+            try {
+                int id = (int) tableModel.getValueAt(sel, 0);
+                Book existing = manager.getBookById(id);
+                Book updated = updateBookDialog(existing);
+                if (updated != null) {
+                    manager.updateBook(id, updated.getTitle(), updated.getAuthor(), updated.getYear());
+                    refreshTable(manager.getAllBooksSortedByTitle());
+                    infoArea.setText("Güncellendi: ID " + id);
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Hatalı satır seçimi.");
             }
         });
 
         btnDelete.addActionListener(e -> {
             int sel = table.getSelectedRow();
             if (sel == -1) { JOptionPane.showMessageDialog(this, "Silmek için satır seçin."); return; }
-            int id = (int) tableModel.getValueAt(sel, 0);
-            if (JOptionPane.showConfirmDialog(this, "ID " + id + " silinsin mi?", "Onay", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
-                manager.removeBookById(id);
-                refreshTable(manager.getAllBooksSortedByTitle());
-                infoArea.setText("Silindi: ID " + id);
+            try {
+                int id = (int) tableModel.getValueAt(sel, 0);
+                if (JOptionPane.showConfirmDialog(this, "ID " + id + " silinsin mi?", "Onay", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                    manager.removeBookById(id);
+                    refreshTable(manager.getAllBooksSortedByTitle());
+                    infoArea.setText("Silindi: ID " + id);
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Hatalı satır seçimi.");
             }
         });
 
@@ -171,51 +187,51 @@ public class LibraryGUI extends JFrame {
         });
 
         btnListMembers.addActionListener(e -> {
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder("Üyeler:\n");
             for (Member m : manager.getAllMembers()) sb.append(m).append("\n");
-            JOptionPane.showMessageDialog(this, sb.length() == 0 ? "Üye yok." : sb.toString());
+            JOptionPane.showMessageDialog(this, sb.length() == 9 ? "Üye yok." : sb.toString());
         });
 
         btnUndo.addActionListener(e -> {
             if (!manager.canUndo()) { JOptionPane.showMessageDialog(this, "Geri alınacak işlem yok."); return; }
             manager.undo();
             refreshTable(manager.getAllBooksSortedByTitle());
-            infoArea.setText("İşlem geri alındı.");
+            infoArea.setText("İşlem geri alındı (Stack Pop/Unexecute).");
         });
 
         btnRedo.addActionListener(e -> {
             if (!manager.canRedo()) { JOptionPane.showMessageDialog(this, "Yinelecek işlem yok."); return; }
             manager.redo();
             refreshTable(manager.getAllBooksSortedByTitle());
-            infoArea.setText("İşlem yeniden uygulandı.");
+            infoArea.setText("İşlem yeniden uygulandı (Stack Pop/Execute).");
         });
 
         btnSortTitle.addActionListener(e -> {
             refreshTable(manager.getAllBooksSortedByTitle());
-            infoArea.setText("Kitaplar ada göre sıralandı.");
+            infoArea.setText("Kitaplar ada göre Mergesort ile sıralandı.");
         });
 
         btnSortAuthor.addActionListener(e -> {
             refreshTable(manager.getAllBooksSortedByAuthor());
-            infoArea.setText("Kitaplar yazara göre sıralandı.");
+            infoArea.setText("Kitaplar yazara göre Mergesort ile sıralandı.");
         });
 
         btnSortYear.addActionListener(e -> {
             refreshTable(manager.getAllBooksSortedByYear());
-            infoArea.setText("Kitaplar yıla göre sıralandı.");
+            infoArea.setText("Kitaplar yıla göre Quicksort ile sıralandı.");
         });
 
         btnShowLoans.addActionListener(e -> {
-            StringBuilder sb = new StringBuilder();
+            StringBuilder sb = new StringBuilder("Ödünçteki Kitaplar:\n");
             for (Loan l : manager.getLoans()) {
                 Book b = manager.getBookById(l.getBookId());
                 Member m = manager.getMemberById(l.getMemberId());
                 sb.append(b != null ? b.getTitle() : "Bilinmeyen Kitap")
-                        .append(" -> ")
-                        .append(m != null ? m.getName() : "Bilinmeyen Üye")
-                        .append("\n");
+                    .append(" -> ")
+                    .append(m != null ? m.getName() : "Bilinmeyen Üye")
+                    .append("\n");
             }
-            JOptionPane.showMessageDialog(this, sb.length() == 0 ? "Ödünçte kitap yok." : sb.toString());
+            JOptionPane.showMessageDialog(this, sb.length() == 21 ? "Ödünçte kitap yok." : sb.toString());
         });
 
         btnFindPath.addActionListener(e -> {
@@ -223,11 +239,37 @@ public class LibraryGUI extends JFrame {
                 int start = Integer.parseInt(JOptionPane.showInputDialog(this, "Başlangıç kitap ID:"));
                 int target = Integer.parseInt(JOptionPane.showInputDialog(this, "Hedef kitap ID:"));
                 List<Integer> path = manager.findShortestPath(start, target);
-                JOptionPane.showMessageDialog(this, path.isEmpty() ? "Yol bulunamadı." : "En kısa yol: " + path);
+                String result = path.isEmpty() ? "Yol bulunamadı." : "En kısa yol: " + path + " (Yazar/Yıl Komşuluğu, BFS)";
+                JOptionPane.showMessageDialog(this, result);
+                infoArea.setText("BFS ile yol arandı: " + result);
             } catch (Exception ex) {
                 JOptionPane.showMessageDialog(this, "Geçersiz ID.");
             }
         });
+        
+        btnBinarySearch.addActionListener(e -> {
+            String title = JOptionPane.showInputDialog(this, "Aranacak Kitap Başlığı:");
+            if (title != null && !title.trim().isEmpty()) {
+                Book b = manager.binarySearchByTitle(title.trim());
+                if (b != null) {
+                    refreshTable(List.of(b));
+                    infoArea.setText("Başlık Binary Search ile bulundu: " + b.getTitle());
+                } else {
+                    JOptionPane.showMessageDialog(this, "Kitap bulunamadı.");
+                    infoArea.setText("Binary Search: Kitap bulunamadı.");
+                }
+            }
+        });
+        
+        btnShowAnalysis.addActionListener(e -> {
+            String analysis = manager.getAnalysisTable();
+            JTextArea textArea = new JTextArea(analysis);
+            textArea.setEditable(false);
+            JScrollPane scrollPane = new JScrollPane(textArea);
+            scrollPane.setPreferredSize(new java.awt.Dimension(700, 300));
+            JOptionPane.showMessageDialog(this, scrollPane, "Zaman/Uzay Karmaşıklığı Analizi", JOptionPane.INFORMATION_MESSAGE);
+        });
+
 
         setLocationRelativeTo(null);
         setVisible(true);
@@ -239,14 +281,14 @@ public class LibraryGUI extends JFrame {
         JTextField authorF = new JTextField();
         JTextField yearF = new JTextField();
         Object[] form = {"Başlık:", titleF, "Yazar:", authorF, "Yıl:", yearF};
-        if (JOptionPane.showConfirmDialog(this, form, "Yeni Kitap", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+        if (JOptionPane.showConfirmDialog(this, form, "Yeni Kitap Ekle", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
             try {
                 String t = titleF.getText().trim();
                 String a = authorF.getText().trim();
                 int y = Integer.parseInt(yearF.getText().trim());
-                if (t.isEmpty() || a.isEmpty()) throw new IllegalArgumentException();
+                if (t.isEmpty() || a.isEmpty() || y <= 0) throw new IllegalArgumentException();
                 return new Book(0, t, a, y);
-            } catch (Exception ex) { JOptionPane.showMessageDialog(this, "Geçersiz veri."); }
+            } catch (Exception ex) { JOptionPane.showMessageDialog(this, "Geçersiz veri. Başlık, Yazar boş olamaz ve Yıl geçerli bir sayı olmalıdır."); }
         }
         return null;
     }
@@ -262,9 +304,9 @@ public class LibraryGUI extends JFrame {
                 String t = titleF.getText().trim();
                 String a = authorF.getText().trim();
                 int y = Integer.parseInt(yearF.getText().trim());
-                if (t.isEmpty() || a.isEmpty()) throw new IllegalArgumentException();
+                if (t.isEmpty() || a.isEmpty() || y <= 0) throw new IllegalArgumentException();
                 return new Book(existing.getId(), t, a, y, existing.isAvailable());
-            } catch (Exception ex) { JOptionPane.showMessageDialog(this, "Geçersiz veri."); }
+            } catch (Exception ex) { JOptionPane.showMessageDialog(this, "Geçersiz veri. Başlık, Yazar boş olamaz ve Yıl geçerli bir sayı olmalıdır."); }
         }
         return null;
     }

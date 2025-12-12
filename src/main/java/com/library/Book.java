@@ -1,4 +1,4 @@
-package main.java.com.library;
+package com.library;
 
 public class Book implements Comparable<Book> {
     private int id;
@@ -19,8 +19,14 @@ public class Book implements Comparable<Book> {
         this.available = available;
     }
 
+    // Geri alma/yineleme (Undo/Redo) için tam kopya oluşturucu
     public Book(Book other) {
         this(other.id, other.title, other.author, other.year, other.available);
+    }
+
+    // Yalnızca veri kopyası (ID olmadan, özellikle updateBook geri alma için)
+    public Book(String title, String author, int year) {
+        this(0, title, author, year, true);
     }
 
     public int getId() { return id; }
