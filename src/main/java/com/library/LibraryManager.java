@@ -29,6 +29,7 @@ public class LibraryManager {
         library.addBook("Anna Karenina", "Tolstoy", 1877);
         library.addBook("Bülbülü Öldürmek", "Harper Lee", 1960);
         library.addBook("Yüzüklerin Efendisi", "J.R.R. Tolkien", 1954);
+        library.addBook("Cocuklugun Soguk Geceleri", "Tezzer Ozlu", 1973);
         library.addBook("Hobbit", "J.R.R. Tolkien", 1937);
         library.addBook("Harry Potter ve Felsefe Taşı", "J.K. Rowling", 1997);
         library.addBook("Harry Potter ve Sırlar Odası", "J.K. Rowling", 1998);
