@@ -1,6 +1,11 @@
 package com.library;
 
-import java.util.*;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.Deque;
+import java.util.List;
 
 public class LibraryManager {
     private final Library library;
@@ -282,20 +287,15 @@ public class LibraryManager {
     
     // --- Analiz Tablosu Metodu ---
     public String getAnalysisTable() {
-        return """
-## ⚙️ Algoritma ve Veri Yapısı Analizi (Büyük O)
-
-| Operasyon | Veri Yapısı | Zaman (Ortalama) | Uzay (Ek Alan) |
-| :--- | :--- | :--- | :--- |
-| Kitap Ekle/Sil | AVL Tree | O(log n) | O(1) |
-| Başlığa Göre Ara | AVL Tree | O(log n) | O(1) |
-| Başlığa Göre İkili Ara | Sıralı Liste | O(log n) | O(1) |
-| Merge Sort (Sırala) | Liste | O(n log n) | O(n) |
-| Quick Sort (Sırala) | Liste | O(n log n) | O(log n) |
-| Undo/Redo (Stack) | Deque (Command) | O(1) | O(1) |
-| En Kısa Yol (BFS) | Implicit Graph | O(n^2) | O(n) |
-
-n: Kütüphanedeki kitap sayısı veya işlem sayısı.
-""";
-    }
-}
+    return "## ⚙️ Algoritma ve Veri Yapısı Analizi (Büyük O)\n\n" +
+           "| Operasyon | Veri Yapısı | Zaman (Ortalama) | Uzay (Ek Alan) |\n" +
+           "| :--- | :--- | :--- | :--- |\n" +
+           "| Kitap Ekle/Sil | AVL Tree | O(log n) | O(1) |\n" +
+           "| Başlığa Göre Ara | AVL Tree | O(log n) | O(1) |\n" +
+           "| Başlığa Göre İkili Ara | Sıralı Liste | O(log n) | O(1) |\n" +
+           "| Merge Sort (Sırala) | Liste | O(n log n) | O(n) |\n" +
+           "| Quick Sort (Sırala) | Liste | O(n log n) | O(log n) |\n" +
+           "| Undo/Redo (Stack) | Deque (Command) | O(1) | O(1) |\n" +
+           "| En Kısa Yol (BFS) | Implicit Graph | O(n^2) | O(n) |\n\n" +
+           "n: Kütüphanedeki kitap sayısı veya işlem sayısı.";
+}}
